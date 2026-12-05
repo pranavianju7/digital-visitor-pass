@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Smart Campus | Visitor account</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="/visitor.js" defer></script>
+</head>
+<body class="visitor-site">
+  <header class="public-header">
+    <a class="brand" href="/"><span class="brand-mark">S</span><span>Smart Campus</span></a>
+    <nav><a href="/">Home</a><a class="admin-link" href="/staff-login.html">Staff sign in</a></nav>
+  </header>
+  <main class="account-main">
+    <section id="visitor-auth" class="auth-card">
+      <div class="flow-heading"><span class="eyebrow">VISITOR PORTAL</span><h1>Welcome to campus</h1><p>Create an account to request passes and receive visit updates.</p></div>
+      <div class="auth-tabs"><button class="active" data-auth-tab="login">Sign in</button><button data-auth-tab="register" id="register-tab">Create account</button></div>
+      <form id="visitor-login" class="account-form"><label>Email address<input name="username" type="email" maxlength="254" autocomplete="username" required></label><label>Password<input name="password" type="password" maxlength="128" autocomplete="current-password" required></label><div class="form-message" id="visitor-login-error" role="alert"></div><button class="btn btn-primary full-button" type="submit">Sign in</button></form>
+      <form id="visitor-register" class="account-form" hidden><label>Full name<input name="fullName" maxlength="100" autocomplete="name" required></label><label>Mobile number<input name="phone" type="tel" maxlength="24" pattern="[+0-9() -]{7,24}" autocomplete="tel" required></label><label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" required></label><label>Password <small>Use at least 14 characters.</small><input name="password" type="password" minlength="14" maxlength="128" autocomplete="new-password" required></label><div class="form-message" id="visitor-register-error" role="alert"></div><button class="btn btn-primary full-button" type="submit">Create visitor account</button></form>
+      <p class="small-help">For employee, security, or administrator access, use staff sign in.</p>
+    </section>
+    <section id="visitor-dashboard" hidden>
+      <div class="visitor-welcome"><div><span class="eyebrow">VISITOR PORTAL</span><h1>Hello, <span id="visitor-name"></span></h1><p>Request a visit and keep track of your campus passes.</p><small id="visitor-session-time" class="session-time"></small></div><button class="btn btn-secondary" id="visitor-logout">Sign out</button></div>
+      <section class="flow-card visitor-gps-card">
+        <div class="flow-heading"><span class="eyebrow">OPTIONAL LOCATION SHARING</span><h2>Live lab path &amp; component monitor</h2><p>GPS sharing works only while you choose Start. Stop it any time; leaving this page stops sharing. A laptop may estimate its location using Wi-Fi and may not have a GPS receiver.</p></div>
+        <div class="visitor-gps-controls">
+          <label>Active / Issued Visitor Pass<select id="visitor-track-pass"><option value="">Loading pass status…</option></select></label>
+          <label>Filter passes<select id="visitor-track-filter"><option value="ALL">All statuses</option><option value="ISSUED">Issued QR</option><option value="CHECKED_IN">Checked-In</option></select></label>
+          <label>Lab zone<select id="visitor-track-zone"><option value="">Choose an approved lab zone</option></select></label>
+          <label>Lab component <small>Select one or more approved components</small><select id="visitor-track-component" multiple size="6"><option value="">Choose approved components</option></select></label>
+          <div class="tracking-button-row">
+            <button class="btn btn-secondary" type="button" id="visitor-gps-check">Check laptop location (not saved)</button>
+            <button class="btn btn-secondary" type="button" id="visitor-pass-refresh">Refresh pass status</button>
+            <button class="btn btn-primary" type="button" id="visitor-gps-start" disabled>Start GPS sharing</button>
+            <button class="btn btn-secondary" type="button" id="visitor-gps-stop" disabled>Stop sharing</button>
+            <button class="btn btn-secondary" type="button" id="visitor-simulate-inside" disabled>Simulate inside lab</button>
+            <button class="btn btn-secondary" type="button" id="visitor-simulate-outside" disabled>Simulate outside with component</button>
+            <button class="btn btn-secondary" type="button" id="visitor-detect-component" disabled>Assign / detect selected components</button>
+          </div>
+          <p id="visitor-gps-status" class="small-help" role="status">Location sharing is off. Check browser location here without saving it, or use the demo buttons after check-in.</p>
+          <div class="gps-help"><strong>How tracking works</strong><p>GPS needs your choice and browser permission. A consented issued pass can share location only during its booked time, only for a lab zone requested on that pass, and only while this page is open. Campus entry and real component use still require staff approval/check-in.</p><p>For a demo without a visitor pass, open <a href="/staff-login.html">Staff sign in</a> → Tracking and use “My staff account” with the simulated step buttons. Configure the real lab coordinates in the Admin geofence form before testing live location.</p></div>
+        </div>
+        <div class="visitor-track-results">
+          <article class="flow-card"><div class="flow-heading"><span class="eyebrow">YOUR VISIT LOCATION</span><h3 id="visitor-track-state">No location recorded</h3><p id="visitor-track-zone-label">Choose a valid pass and lab zone to view its path.</p></div>
+            <svg id="visitor-track-map" class="tracking-map" viewBox="0 0 400 240" role="img" aria-label="Your GPS path compared with the selected lab geofence"><defs><pattern id="visitor-track-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#ece7f1" stroke-width="1"/></pattern></defs><rect x="0" y="0" width="400" height="240" fill="url(#visitor-track-grid)"/><circle cx="200" cy="120" r="75" class="tracking-fence"/><polyline id="visitor-track-polyline" class="tracking-polyline" points=""/><g id="visitor-track-points"></g></svg>
+            <p id="visitor-track-current" class="small-help">No GPS points yet.</p><div id="visitor-track-steps" class="tracking-steps"></div>
+          </article>
+          <article class="flow-card"><div class="flow-heading"><span class="eyebrow">COMPONENTS LINKED TO THIS PASS</span><h3>Active component use</h3></div><div id="visitor-track-components" class="tracking-components"><p class="empty-note">No components assigned to this pass.</p></div></article>
+        </div>
+      </section>
+      <div class="visitor-columns">
+        <section class="flow-card"><div class="flow-heading"><span class="eyebrow">NEW VISIT</span><h2>Request a visitor pass</h2><p>Your host will receive an in-app approval notice.</p></div>
+          <form id="pass-request" class="account-form">
+            <label>Who would you like to meet?<select name="hostId" id="host-select" required><option value="">Choose a campus host</option></select></label>
+            <label>Purpose<select name="purpose" required><option>Business Meeting</option><option>Interview</option><option>Campus Tour</option><option>Academic Meeting</option><option>Admissions</option><option>Parent/Guardian Meeting</option><option>Conference or Event</option><option>Delivery</option><option>Maintenance</option><option>Vendor/Contractor</option><option>Research Collaboration</option><option>Lab Demonstration</option><option>Equipment Installation</option><option>Training or Workshop</option><option>Student Project</option><option>IT Support</option><option>Site Inspection</option><option>Other</option></select></label>
+            <label>Requested access zones <small>Select all zones you may need; your host must approve access.</small><select name="zoneIds" id="zone-select" multiple required size="4"><option value="">Loading access zones…</option></select></label>
+            <label>Company or department<input name="companyOrDept" maxlength="120" required></label>
+            <label>Visit date and arrival time<input name="visitAt" type="datetime-local" required></label>
+            <label>Visit length<select name="durationMinutes"><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option><option value="360">6 hours</option><option value="480">8 hours</option><option value="720">12 hours</option></select></label>
+            <label class="gps-consent-option"><input name="locationConsent" type="checkbox" value="yes"><span><strong>Optional: share live location for this visit</strong><small>If checked, GPS sharing will start after booking only while this page is open, only during the booked slot, and only after you allow browser location. Stop sharing any time. If permission fails, the app will not invent GPS points; use the clearly labeled simulation buttons.</small></span></label>
+            <div class="form-message" id="pass-request-message" role="status"></div><button class="btn btn-primary full-button" type="submit">Send request</button>
+          </form>
+        </section>
+        <section class="flow-card"><div class="flow-heading"><span class="eyebrow">YOUR VISITS</span><h2>Passes and updates</h2><p>Each approved pass has its own private QR code for entry and exit.</p></div><div id="visitor-notifications" class="notification-list"></div><div id="visitor-passes" class="visitor-pass-list"></div></section>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="visitor-toast" hidden role="status"></div>
+</body>
+</html>
